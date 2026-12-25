@@ -1,0 +1,23 @@
+[project]
+name = "limitry"
+version = "0.1.0"
+description = "Safe guardrails and human approvals for AI agents—built right into your app."
+requires-python = ">=3.11"
+dependencies = [
+  "pydantic>=2.14.0,<3.0.0",
+  "httpx>=0.29.0,<1.0.0",
+  "cryptography>=51.0.0",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=9.2.0",
+  "ruff>=0.17.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/limitry"]
