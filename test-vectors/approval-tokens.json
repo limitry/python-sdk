@@ -1,0 +1,139 @@
+{
+  "nowSeconds": 1797880000,
+  "jwks": {
+    "keys": [
+      {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "use": "sig",
+        "alg": "EdDSA",
+        "kid": "k_vector_01",
+        "x": "VJinCJg-GYKf2ejwmYybh6mIwpt5VBdPk63dBHQUKOI"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "accepts valid Ed25519 approval token with reordered params",
+      "token": "eyJhbGciOiJFZERTQSIsInR5cCI6ImFwcHJvdmFsK2p3dCIsImtpZCI6ImtfdmVjdG9yXzAxIn0.eyJpc3MiOiJwcm9qX3ZlY3Rvcl8wMSIsImF1ZCI6InByb2pfdmVjdG9yXzAxIiwianRpIjoianRpX3ZlY3Rvcl8wMSIsImFwcHJvdmFsX2lkIjoiYXByX3ZlY3Rvcl8wMSIsInRlbmFudF9pZCI6InRlbl9hY21lIiwiYWN0aW9uIjoicHJvdmlzaW9uX2FkZG9uIiwicGFyYW1zX2hhc2giOiJzaGEyNTY6NGUzMmNhMjAzZTYzNzdlNTQwZWYyN2M1NGQzMjFkMWQwMjU5NmU5MmJjZDc2M2EyYzA0NzJhNzE2NmZkYjk2MCIsImNhbGxlcl9pZCI6ImFnZW50XzEiLCJhcHByb3Zlcl9yZWYiOiJ1c3JfYWRtaW5fMSIsImlhdCI6MTc5Nzg3OTk0MCwiZXhwIjoxNzk3ODgwMjQwfQ.MHWIbv65L7cXmH4-ju8Iaf6iR6EhIGIu_FULtK_cbaDLjvOwEYy59UxbCsECZy5ejN-13PrIZruEVsGq5nvtBg",
+      "expectedProjectId": "proj_vector_01",
+      "expectedTenantId": "ten_acme",
+      "expectedAction": "provision_addon",
+      "expectedCallerId": "agent_1",
+      "params": {
+        "monthlyCostCents": 9900,
+        "addonId": "dedicated-ip"
+      },
+      "expectedValid": true,
+      "expectedJti": "jti_vector_01"
+    },
+    {
+      "name": "rejects tampered parameters (params_mismatch)",
+      "token": "eyJhbGciOiJFZERTQSIsInR5cCI6ImFwcHJvdmFsK2p3dCIsImtpZCI6ImtfdmVjdG9yXzAxIn0.eyJpc3MiOiJwcm9qX3ZlY3Rvcl8wMSIsImF1ZCI6InByb2pfdmVjdG9yXzAxIiwianRpIjoianRpX3ZlY3Rvcl8wMSIsImFwcHJvdmFsX2lkIjoiYXByX3ZlY3Rvcl8wMSIsInRlbmFudF9pZCI6InRlbl9hY21lIiwiYWN0aW9uIjoicHJvdmlzaW9uX2FkZG9uIiwicGFyYW1zX2hhc2giOiJzaGEyNTY6NGUzMmNhMjAzZTYzNzdlNTQwZWYyN2M1NGQzMjFkMWQwMjU5NmU5MmJjZDc2M2EyYzA0NzJhNzE2NmZkYjk2MCIsImNhbGxlcl9pZCI6ImFnZW50XzEiLCJhcHByb3Zlcl9yZWYiOiJ1c3JfYWRtaW5fMSIsImlhdCI6MTc5Nzg3OTk0MCwiZXhwIjoxNzk3ODgwMjQwfQ.MHWIbv65L7cXmH4-ju8Iaf6iR6EhIGIu_FULtK_cbaDLjvOwEYy59UxbCsECZy5ejN-13PrIZruEVsGq5nvtBg",
+      "expectedProjectId": "proj_vector_01",
+      "expectedTenantId": "ten_acme",
+      "expectedAction": "provision_addon",
+      "expectedCallerId": "agent_1",
+      "params": {
+        "addonId": "dedicated-ip",
+        "monthlyCostCents": 99900
+      },
+      "expectedValid": false,
+      "expectedCode": "params_mismatch"
+    },
+    {
+      "name": "rejects wrong action (action_mismatch)",
+      "token": "eyJhbGciOiJFZERTQSIsInR5cCI6ImFwcHJvdmFsK2p3dCIsImtpZCI6ImtfdmVjdG9yXzAxIn0.eyJpc3MiOiJwcm9qX3ZlY3Rvcl8wMSIsImF1ZCI6InByb2pfdmVjdG9yXzAxIiwianRpIjoianRpX3ZlY3Rvcl8wMSIsImFwcHJvdmFsX2lkIjoiYXByX3ZlY3Rvcl8wMSIsInRlbmFudF9pZCI6InRlbl9hY21lIiwiYWN0aW9uIjoicHJvdmlzaW9uX2FkZG9uIiwicGFyYW1zX2hhc2giOiJzaGEyNTY6NGUzMmNhMjAzZTYzNzdlNTQwZWYyN2M1NGQzMjFkMWQwMjU5NmU5MmJjZDc2M2EyYzA0NzJhNzE2NmZkYjk2MCIsImNhbGxlcl9pZCI6ImFnZW50XzEiLCJhcHByb3Zlcl9yZWYiOiJ1c3JfYWRtaW5fMSIsImlhdCI6MTc5Nzg3OTk0MCwiZXhwIjoxNzk3ODgwMjQwfQ.MHWIbv65L7cXmH4-ju8Iaf6iR6EhIGIu_FULtK_cbaDLjvOwEYy59UxbCsECZy5ejN-13PrIZruEVsGq5nvtBg",
+      "expectedProjectId": "proj_vector_01",
+      "expectedTenantId": "ten_acme",
+      "expectedAction": "delete_database",
+      "expectedCallerId": "agent_1",
+      "params": {
+        "addonId": "dedicated-ip",
+        "monthlyCostCents": 9900
+      },
+      "expectedValid": false,
+      "expectedCode": "action_mismatch"
+    },
+    {
+      "name": "rejects wrong tenant (tenant_mismatch)",
+      "token": "eyJhbGciOiJFZERTQSIsInR5cCI6ImFwcHJvdmFsK2p3dCIsImtpZCI6ImtfdmVjdG9yXzAxIn0.eyJpc3MiOiJwcm9qX3ZlY3Rvcl8wMSIsImF1ZCI6InByb2pfdmVjdG9yXzAxIiwianRpIjoianRpX3ZlY3Rvcl8wMSIsImFwcHJvdmFsX2lkIjoiYXByX3ZlY3Rvcl8wMSIsInRlbmFudF9pZCI6InRlbl9hY21lIiwiYWN0aW9uIjoicHJvdmlzaW9uX2FkZG9uIiwicGFyYW1zX2hhc2giOiJzaGEyNTY6NGUzMmNhMjAzZTYzNzdlNTQwZWYyN2M1NGQzMjFkMWQwMjU5NmU5MmJjZDc2M2EyYzA0NzJhNzE2NmZkYjk2MCIsImNhbGxlcl9pZCI6ImFnZW50XzEiLCJhcHByb3Zlcl9yZWYiOiJ1c3JfYWRtaW5fMSIsImlhdCI6MTc5Nzg3OTk0MCwiZXhwIjoxNzk3ODgwMjQwfQ.MHWIbv65L7cXmH4-ju8Iaf6iR6EhIGIu_FULtK_cbaDLjvOwEYy59UxbCsECZy5ejN-13PrIZruEVsGq5nvtBg",
+      "expectedProjectId": "proj_vector_01",
+      "expectedTenantId": "ten_other",
+      "expectedAction": "provision_addon",
+      "expectedCallerId": "agent_1",
+      "params": {
+        "addonId": "dedicated-ip",
+        "monthlyCostCents": 9900
+      },
+      "expectedValid": false,
+      "expectedCode": "tenant_mismatch"
+    },
+    {
+      "name": "rejects wrong caller when caller_id is bound (caller_mismatch)",
+      "token": "eyJhbGciOiJFZERTQSIsInR5cCI6ImFwcHJvdmFsK2p3dCIsImtpZCI6ImtfdmVjdG9yXzAxIn0.eyJpc3MiOiJwcm9qX3ZlY3Rvcl8wMSIsImF1ZCI6InByb2pfdmVjdG9yXzAxIiwianRpIjoianRpX3ZlY3Rvcl8wMSIsImFwcHJvdmFsX2lkIjoiYXByX3ZlY3Rvcl8wMSIsInRlbmFudF9pZCI6InRlbl9hY21lIiwiYWN0aW9uIjoicHJvdmlzaW9uX2FkZG9uIiwicGFyYW1zX2hhc2giOiJzaGEyNTY6NGUzMmNhMjAzZTYzNzdlNTQwZWYyN2M1NGQzMjFkMWQwMjU5NmU5MmJjZDc2M2EyYzA0NzJhNzE2NmZkYjk2MCIsImNhbGxlcl9pZCI6ImFnZW50XzEiLCJhcHByb3Zlcl9yZWYiOiJ1c3JfYWRtaW5fMSIsImlhdCI6MTc5Nzg3OTk0MCwiZXhwIjoxNzk3ODgwMjQwfQ.MHWIbv65L7cXmH4-ju8Iaf6iR6EhIGIu_FULtK_cbaDLjvOwEYy59UxbCsECZy5ejN-13PrIZruEVsGq5nvtBg",
+      "expectedProjectId": "proj_vector_01",
+      "expectedTenantId": "ten_acme",
+      "expectedAction": "provision_addon",
+      "expectedCallerId": "agent_other",
+      "params": {
+        "addonId": "dedicated-ip",
+        "monthlyCostCents": 9900
+      },
+      "expectedValid": false,
+      "expectedCode": "caller_mismatch"
+    },
+    {
+      "name": "rejects expired token (expired)",
+      "token": "eyJhbGciOiJFZERTQSIsInR5cCI6ImFwcHJvdmFsK2p3dCIsImtpZCI6ImtfdmVjdG9yXzAxIn0.eyJpc3MiOiJwcm9qX3ZlY3Rvcl8wMSIsImF1ZCI6InByb2pfdmVjdG9yXzAxIiwianRpIjoianRpX3ZlY3Rvcl9leHBpcmVkIiwiYXBwcm92YWxfaWQiOiJhcHJfdmVjdG9yX2V4cGlyZWQiLCJ0ZW5hbnRfaWQiOiJ0ZW5fYWNtZSIsImFjdGlvbiI6InByb3Zpc2lvbl9hZGRvbiIsInBhcmFtc19oYXNoIjoic2hhMjU2OjRlMzJjYTIwM2U2Mzc3ZTU0MGVmMjdjNTRkMzIxZDFkMDI1OTZlOTJiY2Q3NjNhMmMwNDcyYTcxNjZmZGI5NjAiLCJhcHByb3Zlcl9yZWYiOiJ1c3JfYWRtaW5fMSIsImlhdCI6MTc5Nzg3OTYwMCwiZXhwIjoxNzk3ODc5OTAwfQ.4V7YVTfkAwJwLjj_X9jkCDBMLH8sRmxCmofYnPOSXL-ndjal8nDrqjpytCFzt3XaqdLv8D3m-ShM3FyOzPUNCA",
+      "expectedProjectId": "proj_vector_01",
+      "expectedTenantId": "ten_acme",
+      "expectedAction": "provision_addon",
+      "params": {
+        "addonId": "dedicated-ip",
+        "monthlyCostCents": 9900
+      },
+      "expectedValid": false,
+      "expectedCode": "expired"
+    },
+    {
+      "name": "rejects unknown kid (unknown_kid)",
+      "token": "eyJhbGciOiJFZERTQSIsInR5cCI6ImFwcHJvdmFsK2p3dCIsImtpZCI6ImtfdW5rbm93bl85OSJ9.eyJpc3MiOiJwcm9qX3ZlY3Rvcl8wMSIsImF1ZCI6InByb2pfdmVjdG9yXzAxIiwianRpIjoianRpX3Vua25vd25fa2lkIiwiYXBwcm92YWxfaWQiOiJhcHJfdW5rbm93bl9raWQiLCJ0ZW5hbnRfaWQiOiJ0ZW5fYWNtZSIsImFjdGlvbiI6InByb3Zpc2lvbl9hZGRvbiIsInBhcmFtc19oYXNoIjoic2hhMjU2OjRlMzJjYTIwM2U2Mzc3ZTU0MGVmMjdjNTRkMzIxZDFkMDI1OTZlOTJiY2Q3NjNhMmMwNDcyYTcxNjZmZGI5NjAiLCJhcHByb3Zlcl9yZWYiOiJ1c3JfYWRtaW5fMSIsImlhdCI6MTc5Nzg3OTk0MCwiZXhwIjoxNzk3ODgwMjQwfQ.h5cJQVVgvpDSQyCBEWoYzvH4Hf1gIBlW2_4BYPIaYehnuDriy0SI5-AWbXC1GJPr3VNke2VCJsiFOoT5HrYeBQ",
+      "expectedProjectId": "proj_vector_01",
+      "expectedTenantId": "ten_acme",
+      "expectedAction": "provision_addon",
+      "params": {
+        "addonId": "dedicated-ip",
+        "monthlyCostCents": 9900
+      },
+      "expectedValid": false,
+      "expectedCode": "unknown_kid"
+    },
+    {
+      "name": "rejects tampered signature (invalid_signature)",
+      "token": "eyJhbGciOiJFZERTQSIsInR5cCI6ImFwcHJvdmFsK2p3dCIsImtpZCI6ImtfdmVjdG9yXzAxIn0.eyJpc3MiOiJwcm9qX3ZlY3Rvcl8wMSIsImF1ZCI6InByb2pfdmVjdG9yXzAxIiwianRpIjoianRpX3ZlY3Rvcl8wMSIsImFwcHJvdmFsX2lkIjoiYXByX3ZlY3Rvcl8wMSIsInRlbmFudF9pZCI6InRlbl9hY21lIiwiYWN0aW9uIjoicHJvdmlzaW9uX2FkZG9uIiwicGFyYW1zX2hhc2giOiJzaGEyNTY6NGUzMmNhMjAzZTYzNzdlNTQwZWYyN2M1NGQzMjFkMWQwMjU5NmU5MmJjZDc2M2EyYzA0NzJhNzE2NmZkYjk2MCIsImNhbGxlcl9pZCI6ImFnZW50XzEiLCJhcHByb3Zlcl9yZWYiOiJ1c3JfYWRtaW5fMSIsImlhdCI6MTc5Nzg3OTk0MCwiZXhwIjoxNzk3ODgwMjQwfQ.AHWIbv65L7cXmH4-ju8Iaf6iR6EhIGIu_FULtK_cbaDLjvOwEYy59UxbCsECZy5ejN-13PrIZruEVsGq5nvtBg",
+      "expectedProjectId": "proj_vector_01",
+      "expectedTenantId": "ten_acme",
+      "expectedAction": "provision_addon",
+      "params": {
+        "addonId": "dedicated-ip",
+        "monthlyCostCents": 9900
+      },
+      "expectedValid": false,
+      "expectedCode": "invalid_signature"
+    },
+    {
+      "name": "rejects malformed token (malformed)",
+      "token": "not.a.valid.jwt.token",
+      "expectedProjectId": "proj_vector_01",
+      "expectedTenantId": "ten_acme",
+      "expectedAction": "provision_addon",
+      "params": {
+        "addonId": "dedicated-ip",
+        "monthlyCostCents": 9900
+      },
+      "expectedValid": false,
+      "expectedCode": "malformed"
+    }
+  ]
+}

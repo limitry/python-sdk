@@ -1,3 +1,6 @@
+from importlib.metadata import PackageNotFoundError
+from importlib.metadata import version as _pkg_version
+
 from .canonical import (
     CanonicalizationError,
     build_params_hash_preimage,
@@ -51,6 +54,11 @@ from .webhooks import (
     verify_webhook_signature,
 )
 
+try:
+    __version__ = _pkg_version("limitry")
+except PackageNotFoundError:  # pragma: no cover - editable/uninstalled fallback
+    __version__ = "1.0.0rc23"
+
 __all__ = [
     "ActionDefinition",
     "ApprovalsClient",
@@ -70,6 +78,7 @@ __all__ = [
     "VerifyPolicySnapshotResult",
     "VerifyWebhookSignatureResult",
     "WebhookVerificationError",
+    "__version__",
     "base64url_decode",
     "base64url_encode",
     "build_default_deny_http_payload",

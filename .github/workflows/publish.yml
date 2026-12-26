@@ -1,0 +1,120 @@
+name: Publish Python Package
+
+# Two-job OIDC Trusted Publishing security split:
+# 1. `build` runs pytest, ruff, builds sdist + wheel, and smoke-tests the wheel
+#    with ZERO publish permissions.
+# 2. `publish` runs inside the tag-only `pypi` environment with `id-token: write`,
+#    downloads ONLY dist/, and publishes via pypa/gh-action-pypi-publish (zero tokens).
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+concurrency:
+  group: publish-pypi-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Test, Lint & Build Wheel
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      pep440_version: ${{ steps.meta.outputs.pep440_version }}
+      is_prerelease: ${{ steps.meta.outputs.is_prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Verify tag matches pyproject.toml PEP 440 version
+        id: meta
+        run: |
+          uv run --no-project --python 3.12 python - <<'PY'
+          import os, re, tomllib
+          with open("pyproject.toml", "rb") as f:
+              py_ver = tomllib.load(f)["project"]["version"]
+          ref = os.environ.get("GITHUB_REF", "")
+          is_pre = bool(re.search(r"(a|b|rc)\d+$", py_ver))
+          if ref.startswith("refs/tags/v"):
+              tag_ver = ref.removeprefix("refs/tags/v")
+              m = re.fullmatch(r"(\d+\.\d+\.\d+)(?:-(alpha|beta|rc)\.(\d+))?", tag_ver)
+              if not m:
+                  raise SystemExit(f"Unsupported tag version: {tag_ver}")
+              base, label, num = m.groups()
+              expected = base if not label else f"{base}{{'alpha':'a','beta':'b','rc':'rc'}[label]}{num}"
+              if py_ver != expected:
+                  raise SystemExit(f"pyproject.toml version '{py_ver}' != expected PEP 440 '{expected}' for tag v{tag_ver}")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"pep440_version={py_ver}\n")
+              out.write(f"is_prerelease={'true' if is_pre else 'false'}\n")
+          PY
+
+      - name: Run ruff lint
+        run: uv run ruff check .
+
+      - name: Run pytest (including shared test vectors)
+        run: uv run pytest
+
+      - name: Build sdist and wheel
+        run: uv build
+
+      - name: Verify wheel installs cleanly
+        env:
+          EXPECTED_VERSION: ${{ steps.meta.outputs.pep440_version }}
+        run: |
+          uv run --no-project --python 3.12 --with dist/*.whl python -c "import limitry, os; assert limitry.__version__ == os.environ['EXPECTED_VERSION'], limitry.__version__; print('Verified wheel limitry==' + limitry.__version__)"
+
+      - name: Upload dist artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-dist
+          path: dist/
+          retention-days: 5
+
+  publish:
+    name: Publish to PyPI (OIDC Trusted Publishing)
+    needs: [build]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: pypi
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - name: Download dist artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: python-dist
+          path: dist/
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          IS_PRERELEASE: ${{ needs.build.outputs.is_prerelease }}
+          PEP440_VERSION: ${{ needs.build.outputs.pep440_version }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "GitHub Release $TAG already exists; skipping creation."
+            exit 0
+          fi
+          args=(release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG" --generate-notes)
+          if [[ "$IS_PRERELEASE" == "true" ]]; then
+            args+=(--prerelease)
+          else
+            args+=(--latest)
+          fi
+          args+=(--notes "Published \`limitry==${PEP440_VERSION}\` to PyPI via OIDC Trusted Publishing.")
+          gh "${args[@]}"

@@ -1,0 +1,333 @@
+{
+  "cases": [
+    {
+      "name": "allows benign action via defaultEffect when no rule matches",
+      "projectPolicy": {
+        "schemaVersion": 1,
+        "projectId": "proj_01",
+        "tenantId": null,
+        "version": 1,
+        "defaultEffect": "allow",
+        "issuedAt": "2026-12-21T00:00:00.000Z",
+        "rules": [
+          {
+            "id": "r_delete_prod",
+            "match": { "actions": ["delete_database"], "environments": ["production"] },
+            "effect": "require_approval",
+            "reasonCode": "destructive_action"
+          }
+        ]
+      },
+      "tenantPolicy": null,
+      "input": {
+        "action": { "key": "list_databases", "riskTags": [] },
+        "tenantId": "ten_acme",
+        "params": {},
+        "caller": { "id": "agent_1", "type": "agent" },
+        "context": { "environment": "production" }
+      },
+      "expected": {
+        "decision": "allow",
+        "reasonCode": "policy_default_allow",
+        "counterChecks": []
+      }
+    },
+    {
+      "name": "requires approval for paid add-on above financial threshold in production",
+      "projectPolicy": {
+        "schemaVersion": 1,
+        "projectId": "proj_01",
+        "tenantId": null,
+        "version": 2,
+        "defaultEffect": "allow",
+        "issuedAt": "2026-12-21T00:00:00.000Z",
+        "rules": [
+          {
+            "id": "r_financial_threshold",
+            "match": {
+              "actions": ["provision_addon"],
+              "environments": ["production"],
+              "callerTypes": ["agent", "api_key"]
+            },
+            "when": {
+              "all": [
+                { "field": "params.monthlyCostCents", "op": "gte", "value": 5000 },
+                { "field": "params.plan", "op": "in", "value": ["pro", "enterprise"] }
+              ]
+            },
+            "effect": "require_approval",
+            "reasonCode": "spend_threshold_exceeded",
+            "approvalTtlSeconds": 300
+          }
+        ]
+      },
+      "tenantPolicy": null,
+      "input": {
+        "action": { "key": "provision_addon", "riskTags": ["financial", "production"] },
+        "tenantId": "ten_acme",
+        "params": { "addonId": "dedicated-ip", "monthlyCostCents": 9900, "plan": "pro" },
+        "caller": { "id": "agent_1", "type": "agent" },
+        "context": { "environment": "production" }
+      },
+      "expected": {
+        "decision": "require_approval",
+        "reasonCode": "spend_threshold_exceeded",
+        "matchedRuleId": "r_financial_threshold",
+        "approvalTtlSeconds": 300,
+        "counterChecks": []
+      }
+    },
+    {
+      "name": "allows destructive action in staging while requiring approval in production",
+      "projectPolicy": {
+        "schemaVersion": 1,
+        "projectId": "proj_01",
+        "tenantId": null,
+        "version": 3,
+        "defaultEffect": "allow",
+        "issuedAt": "2026-12-21T00:00:00.000Z",
+        "rules": [
+          {
+            "id": "r_destructive_prod",
+            "match": { "riskTags": ["destructive"], "environments": ["production"] },
+            "effect": "require_approval",
+            "reasonCode": "destructive_action"
+          }
+        ]
+      },
+      "tenantPolicy": null,
+      "input": {
+        "action": { "key": "delete_database", "riskTags": ["destructive"] },
+        "tenantId": "ten_acme",
+        "params": { "databaseId": "db_stg_1" },
+        "caller": { "id": "agent_1", "type": "agent" },
+        "context": { "environment": "staging" }
+      },
+      "expected": {
+        "decision": "allow",
+        "reasonCode": "policy_default_allow",
+        "counterChecks": []
+      }
+    },
+    {
+      "name": "enforces locked project safety floor against relaxing tenant override",
+      "projectPolicy": {
+        "schemaVersion": 1,
+        "projectId": "proj_01",
+        "tenantId": null,
+        "version": 4,
+        "defaultEffect": "allow",
+        "issuedAt": "2026-12-21T00:00:00.000Z",
+        "rules": [
+          {
+            "id": "r_locked_delete",
+            "locked": true,
+            "match": { "actions": ["delete_database"], "environments": ["production"] },
+            "effect": "require_approval",
+            "reasonCode": "locked_destructive_floor"
+          }
+        ]
+      },
+      "tenantPolicy": {
+        "schemaVersion": 1,
+        "projectId": "proj_01",
+        "tenantId": "ten_acme",
+        "version": 1,
+        "defaultEffect": "allow",
+        "issuedAt": "2026-12-21T00:00:00.000Z",
+        "rules": [
+          {
+            "id": "t_allow_delete",
+            "priority": 100,
+            "match": { "actions": ["delete_database"] },
+            "effect": "allow",
+            "reasonCode": "tenant_relax_attempt"
+          }
+        ]
+      },
+      "input": {
+        "action": { "key": "delete_database", "riskTags": ["destructive", "production"] },
+        "tenantId": "ten_acme",
+        "params": { "databaseId": "db_prod_1" },
+        "caller": { "id": "agent_1", "type": "agent" },
+        "context": { "environment": "production" }
+      },
+      "expected": {
+        "decision": "require_approval",
+        "reasonCode": "locked_destructive_floor",
+        "matchedRuleId": "r_locked_delete",
+        "counterChecks": []
+      }
+    },
+    {
+      "name": "allows tenant rule to escalate locked require_approval floor to deny",
+      "projectPolicy": {
+        "schemaVersion": 1,
+        "projectId": "proj_01",
+        "tenantId": null,
+        "version": 4,
+        "defaultEffect": "allow",
+        "issuedAt": "2026-12-21T00:00:00.000Z",
+        "rules": [
+          {
+            "id": "r_locked_delete",
+            "locked": true,
+            "match": { "actions": ["delete_database"], "environments": ["production"] },
+            "effect": "require_approval",
+            "reasonCode": "locked_destructive_floor"
+          }
+        ]
+      },
+      "tenantPolicy": {
+        "schemaVersion": 1,
+        "projectId": "proj_01",
+        "tenantId": "ten_acme",
+        "version": 2,
+        "defaultEffect": "allow",
+        "issuedAt": "2026-12-21T00:00:00.000Z",
+        "rules": [
+          {
+            "id": "t_deny_delete",
+            "match": { "actions": ["delete_database"] },
+            "effect": "deny",
+            "reasonCode": "tenant_blocks_deletes"
+          }
+        ]
+      },
+      "input": {
+        "action": { "key": "delete_database", "riskTags": ["destructive", "production"] },
+        "tenantId": "ten_acme",
+        "params": { "databaseId": "db_prod_1" },
+        "caller": { "id": "agent_1", "type": "agent" },
+        "context": { "environment": "production" }
+      },
+      "expected": {
+        "decision": "deny",
+        "reasonCode": "tenant_blocks_deletes",
+        "matchedRuleId": "t_deny_delete",
+        "counterChecks": []
+      }
+    },
+    {
+      "name": "preserves locked project counter floor even when tenant override allows the action",
+      "projectPolicy": {
+        "schemaVersion": 1,
+        "projectId": "proj_01",
+        "tenantId": null,
+        "version": 5,
+        "defaultEffect": "allow",
+        "issuedAt": "2026-12-21T00:00:00.000Z",
+        "rules": [
+          {
+            "id": "r_locked_broadcast_cap",
+            "locked": true,
+            "match": { "actions": ["send_broadcast_email"] },
+            "effect": "allow",
+            "counter": {
+              "id": "hourly_recipients",
+              "max": 1000,
+              "windowSeconds": 3600,
+              "scope": "tenant",
+              "amount": { "field": "params.recipientCount", "default": 1 },
+              "onExceed": "deny"
+            },
+            "reasonCode": "locked_broadcast_cap"
+          }
+        ]
+      },
+      "tenantPolicy": {
+        "schemaVersion": 1,
+        "projectId": "proj_01",
+        "tenantId": "ten_acme",
+        "version": 1,
+        "defaultEffect": "allow",
+        "issuedAt": "2026-12-21T00:00:00.000Z",
+        "rules": [
+          {
+            "id": "t_allow_broadcast",
+            "match": { "actions": ["send_broadcast_email"] },
+            "effect": "allow",
+            "counter": {
+              "id": "hourly_calls",
+              "max": 5,
+              "windowSeconds": 3600,
+              "scope": "tenant_caller",
+              "onExceed": "require_approval"
+            },
+            "reasonCode": "tenant_broadcast_rule"
+          }
+        ]
+      },
+      "input": {
+        "action": { "key": "send_broadcast_email", "riskTags": ["external_comms", "velocity"] },
+        "tenantId": "ten_acme",
+        "params": { "recipientCount": 250 },
+        "caller": { "id": "agent_2", "type": "agent" },
+        "context": { "environment": "production" }
+      },
+      "expected": {
+        "decision": "allow",
+        "reasonCode": "tenant_broadcast_rule",
+        "matchedRuleId": "t_allow_broadcast",
+        "counterChecks": [
+          {
+            "ruleId": "r_locked_broadcast_cap",
+            "bucketKey": "p:proj_01:r:r_locked_broadcast_cap:c:hourly_recipients:t:ten_acme",
+            "max": 1000,
+            "windowSeconds": 3600,
+            "amount": 250,
+            "onExceed": "deny",
+            "locked": true
+          },
+          {
+            "ruleId": "t_allow_broadcast",
+            "bucketKey": "p:proj_01:r:t_allow_broadcast:c:hourly_calls:t:ten_acme:caller:agent_2",
+            "max": 5,
+            "windowSeconds": 3600,
+            "amount": 1,
+            "onExceed": "require_approval"
+          }
+        ]
+      }
+    },
+    {
+      "name": "matches wildcard action patterns and scope/security conditions",
+      "projectPolicy": {
+        "schemaVersion": 1,
+        "projectId": "proj_01",
+        "tenantId": null,
+        "version": 6,
+        "defaultEffect": "allow",
+        "issuedAt": "2026-12-21T00:00:00.000Z",
+        "rules": [
+          {
+            "id": "r_admin_escalation",
+            "match": { "actions": ["iam.*"] },
+            "when": {
+              "any": [
+                { "field": "params.role", "op": "eq", "value": "admin" },
+                { "not": { "field": "caller.scopes", "op": "contains", "value": "iam:write" } }
+              ]
+            },
+            "effect": "deny",
+            "reasonCode": "security_escalation_blocked"
+          }
+        ]
+      },
+      "tenantPolicy": null,
+      "input": {
+        "action": { "key": "iam.grant_role", "riskTags": ["security"] },
+        "tenantId": "ten_acme",
+        "params": { "userId": "u_2", "role": "admin" },
+        "caller": { "id": "agent_3", "type": "agent", "scopes": ["iam:write"] },
+        "context": { "environment": "production" }
+      },
+      "expected": {
+        "decision": "deny",
+        "reasonCode": "security_escalation_blocked",
+        "matchedRuleId": "r_admin_escalation",
+        "counterChecks": []
+      }
+    }
+  ]
+}

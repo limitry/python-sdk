@@ -1,0 +1,45 @@
+{
+  "cases": [
+    {
+      "name": "canonicalizes key order for provision_addon",
+      "action": "provision_addon",
+      "params": {
+        "monthlyCostCents": 9900,
+        "addonId": "dedicated-ip",
+        "region": "us-east-1"
+      },
+      "expectedPreimage": "params:v1:{\"action\":\"provision_addon\",\"params\":{\"addonId\":\"dedicated-ip\",\"monthlyCostCents\":9900,\"region\":\"us-east-1\"}}",
+      "expectedHash": "sha256:42772e9a665a76fe4d729ce2b6a04bb7228493ac50d0b95b0c96af58f8ab0ee8"
+    },
+    {
+      "name": "treats omitted params identically to empty object",
+      "action": "delete_database",
+      "params": {},
+      "expectedPreimage": "params:v1:{\"action\":\"delete_database\",\"params\":{}}",
+      "expectedHash": "sha256:85ab17873d60a19fc4a0c1912d2566d8f497153336410610a6242beaaa03f4dd"
+    },
+    {
+      "name": "domain-separates distinct actions with identical params",
+      "action": "archive_database",
+      "params": {
+        "databaseId": "db_prod_1"
+      },
+      "expectedPreimage": "params:v1:{\"action\":\"archive_database\",\"params\":{\"databaseId\":\"db_prod_1\"}}",
+      "expectedHash": "sha256:86a0b534f2de40aca822b4f58d18868245a61fae799c6d7c600cf64c44de7751"
+    },
+    {
+      "name": "hashes nested objects and astral Unicode keys deterministically",
+      "action": "send_broadcast_email",
+      "params": {
+        "😀": 1,
+        "": 2,
+        "meta": {
+          "b": true,
+          "a": ["x", null]
+        }
+      },
+      "expectedPreimage": "params:v1:{\"action\":\"send_broadcast_email\",\"params\":{\"meta\":{\"a\":[\"x\",null],\"b\":true},\"\":2,\"😀\":1}}",
+      "expectedHash": "sha256:004bf9f6b2e4e0118ea2fce24af7eb87c5ddf596f60409a65ab128efa6390cfe"
+    }
+  ]
+}

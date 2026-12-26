@@ -375,3 +375,67 @@ def test_python_webhooks_fastapi_and_fastmcp_adapters() -> None:
             assert received == [{"databaseId": "db_prod_2"}]
 
     asyncio.run(run_adapters())
+
+
+def test_fastapi_guard_callbacks_must_raise_to_block() -> None:
+    deny_policy: dict[str, Any] = {
+        **BASE_POLICY,
+        "rules": [
+            *BASE_POLICY["rules"],
+            {
+                "id": "r_hard_deny",
+                "priority": 200,
+                "match": {"actions": ["purge_all"]},
+                "effect": "deny",
+                "reasonCode": "forbidden_action",
+            },
+        ],
+    }
+
+    class CustomBlockedError(Exception):
+        pass
+
+    async def run() -> None:
+        _state, transport = _create_mock_control_plane(deny_policy)
+        async with create_limitry(
+            api_key="lmt_rt_test",
+            base_url="https://control.example",
+            transport=transport,
+        ) as client:
+            # Returning a value from on_require_approval must fail closed with RuntimeError
+            bad_approval_dep = limitry_guard(
+                client=client,
+                action="delete_database",
+                get_tenant_id=lambda _r: "ten_1",
+                get_caller=lambda _r: CallerContext(id="agent_1", type="agent"),
+                on_require_approval=lambda _r, dec: {"error": dec["reasonCode"]},
+            )
+            with pytest.raises(RuntimeError, match="must raise|returned without raising"):
+                await bad_approval_dep(SimpleNamespace(headers={}, state=SimpleNamespace()))
+
+            # Returning a value from on_deny must fail closed with RuntimeError
+            bad_deny_dep = limitry_guard(
+                client=client,
+                action="purge_all",
+                get_tenant_id=lambda _r: "ten_1",
+                get_caller=lambda _r: CallerContext(id="agent_1", type="agent"),
+                on_deny=lambda _r, dec: {"error": dec["reasonCode"]},
+            )
+            with pytest.raises(RuntimeError, match="must raise|returned without raising"):
+                await bad_deny_dep(SimpleNamespace(headers={}, state=SimpleNamespace()))
+
+            # Raising inside on_deny propagates cleanly
+            def _raise_custom(_req: Any, _dec: dict[str, Any]) -> None:
+                raise CustomBlockedError("blocked")
+
+            good_deny_dep = limitry_guard(
+                client=client,
+                action="purge_all",
+                get_tenant_id=lambda _r: "ten_1",
+                get_caller=lambda _r: CallerContext(id="agent_1", type="agent"),
+                on_deny=_raise_custom,
+            )
+            with pytest.raises(CustomBlockedError, match="blocked"):
+                await good_deny_dep(SimpleNamespace(headers={}, state=SimpleNamespace()))
+
+    asyncio.run(run())

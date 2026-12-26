@@ -1,0 +1,29 @@
+{
+  "cases": [
+    {
+      "name": "sorts top-level and nested keys",
+      "input": { "b": 2, "a": 1, "nested": { "y": true, "x": "ok" } },
+      "expected": "{\"a\":1,\"b\":2,\"nested\":{\"x\":\"ok\",\"y\":true}}"
+    },
+    {
+      "name": "preserves array order while sorting object elements",
+      "input": { "items": [{ "z": 1, "a": 2 }, "two", null] },
+      "expected": "{\"items\":[{\"a\":2,\"z\":1},\"two\",null]}"
+    },
+    {
+      "name": "uses Unicode code-point order for uppercase, underscore, and lowercase keys",
+      "input": { "a": 1, "Z": 2, "_x": 3, "A": 4 },
+      "expected": "{\"A\":4,\"Z\":2,\"_x\":3,\"a\":1}"
+    },
+    {
+      "name": "uses Unicode code-point order above U+FFFF (U+E000 sorts before U+1F600)",
+      "input": { "😀": "astral", "\ue000": "bmp-high", "z": "ascii" },
+      "expected": "{\"z\":\"ascii\",\"\ue000\":\"bmp-high\",\"😀\":\"astral\"}"
+    },
+    {
+      "name": "preserves raw UTF-8 strings without ASCII escaping",
+      "input": { "label": "café", "region": "日本語" },
+      "expected": "{\"label\":\"café\",\"region\":\"日本語\"}"
+    }
+  ]
+}

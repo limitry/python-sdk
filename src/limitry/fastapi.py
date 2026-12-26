@@ -91,6 +91,11 @@ def limitry_guard(
     On `allow`, attaches `decision` to `request.state.guard_decision` (if `request.state` exists)
     and returns `decision`. On `deny` or `require_approval`, raises FastAPI's `HTTPException`
     (if FastAPI is installed) or `GuardHttpRejection` with completely unbranded JSON.
+
+    Custom `on_deny` and `on_require_approval` callbacks MUST raise an exception (such as
+    `fastapi.HTTPException` or `GuardHttpRejection`) to abort request execution. In FastAPI
+    `dependencies=[Depends(...)]`, returning a value does not block the route handler, so
+    `limitry_guard` raises `RuntimeError` if either callback returns without raising.
     """
 
     async def dependency(request: Any) -> dict[str, Any] | None:
@@ -145,11 +150,21 @@ def limitry_guard(
 
         if decision["decision"] == "require_approval":
             if on_require_approval is not None:
-                return await _maybe_await(on_require_approval(request, decision))
+                await _maybe_await(on_require_approval(request, decision))
+                raise RuntimeError(
+                    "limitry_guard on_require_approval callback returned without raising an "
+                    "exception. In FastAPI dependencies, returning a value does not block the "
+                    "route handler; raise fastapi.HTTPException (or GuardHttpRejection) instead."
+                )
             status_code, body, resp_headers = build_default_require_approval_http_payload(decision)
         else:
             if on_deny is not None:
-                return await _maybe_await(on_deny(request, decision))
+                await _maybe_await(on_deny(request, decision))
+                raise RuntimeError(
+                    "limitry_guard on_deny callback returned without raising an exception. "
+                    "In FastAPI dependencies, returning a value does not block the route "
+                    "handler; raise fastapi.HTTPException (or GuardHttpRejection) instead."
+                )
             status_code, body, resp_headers = build_default_deny_http_payload(decision)
 
         try:

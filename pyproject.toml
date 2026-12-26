@@ -1,13 +1,32 @@
 [project]
 name = "limitry"
-version = "0.1.0"
+version = "1.0.0rc23"
 description = "Safe guardrails and human approvals for AI agents—built right into your app."
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Limitry", email = "hello@limitry.com" }]
 requires-python = ">=3.11"
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Security",
+  "Topic :: Software Development :: Libraries :: Python Modules",
+]
 dependencies = [
   "pydantic>=2.14.0,<3.0.0",
   "httpx>=0.29.0,<1.0.0",
   "cryptography>=51.0.0",
 ]
+
+[project.urls]
+Homepage = "https://limitry.com"
+Documentation = "https://limitry.com/docs/python-sdk/"
+Repository = "https://github.com/limitry/python-sdk"
+Issues = "https://github.com/limitry/python-sdk/issues"
 
 [dependency-groups]
 dev = [

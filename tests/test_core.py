@@ -20,7 +20,9 @@ from limitry import (
     verify_policy_snapshot,
 )
 
-VECTORS_DIR = Path(__file__).resolve().parents[2] / "test-vectors"
+_MIRROR_VECTORS_DIR = Path(__file__).resolve().parents[1] / "test-vectors"
+_MONOREPO_VECTORS_DIR = Path(__file__).resolve().parents[2] / "test-vectors"
+VECTORS_DIR = _MIRROR_VECTORS_DIR if _MIRROR_VECTORS_DIR.exists() else _MONOREPO_VECTORS_DIR
 
 
 def test_canonicalize_params_matches_shared_vectors() -> None:
