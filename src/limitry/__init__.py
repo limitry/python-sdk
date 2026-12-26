@@ -57,7 +57,7 @@ from .webhooks import (
 try:
     __version__ = _pkg_version("limitry")
 except PackageNotFoundError:  # pragma: no cover - editable/uninstalled fallback
-    __version__ = "1.0.0rc23"
+    __version__ = "1.0.0rc24"
 
 __all__ = [
     "ActionDefinition",

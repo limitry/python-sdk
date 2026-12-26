@@ -49,7 +49,8 @@ jobs:
               if not m:
                   raise SystemExit(f"Unsupported tag version: {tag_ver}")
               base, label, num = m.groups()
-              expected = base if not label else f"{base}{{'alpha':'a','beta':'b','rc':'rc'}[label]}{num}"
+              suffix_map = {"alpha": "a", "beta": "b", "rc": "rc"}
+              expected = base if not label else f"{base}{suffix_map[label]}{num}"
               if py_ver != expected:
                   raise SystemExit(f"pyproject.toml version '{py_ver}' != expected PEP 440 '{expected}' for tag v{tag_ver}")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:

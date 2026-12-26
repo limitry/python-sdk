@@ -1,6 +1,6 @@
 [project]
 name = "limitry"
-version = "1.0.0rc23"
+version = "1.0.0rc24"
 description = "Safe guardrails and human approvals for AI agents—built right into your app."
 readme = "README.md"
 license = "MIT"
